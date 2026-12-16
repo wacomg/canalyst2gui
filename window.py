@@ -55,38 +55,40 @@ class Transmitter(QFrame):
         grid.setContentsMargins(12, 7, 12, 10)
         grid.setHorizontalSpacing(8)
         grid.setVerticalSpacing(4)
-        grid.addWidget(label("Передача", "section"), 0, 0, 1, 2)
+        grid.addWidget(label("Transmit", "section"), 0, 0, 1, 2)
         self.warning = label("", "warning")
         self.warning.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         grid.addWidget(self.warning, 0, 2, 1, 5)
         self.identifier = QLineEdit()
         self.identifier.setPlaceholderText("ID")
         self.identifier.setFixedWidth(108)
-        self.identifier.setToolTip("HEX 0…7FF — STD. Больше 7FF или ровно 8 цифр — EXT.")
+        self.identifier.setToolTip(
+            "IDs up to 7FF use STD. Larger IDs or exactly eight hex digits use EXT."
+        )
         self.format = label("—", "format")
         self.format.setFixedWidth(36)
         self.data = QLineEdit()
         self.data.setPlaceholderText("00 11 22 33 44 55 66 77")
-        self.data.setToolTip("0–8 байтов в HEX. Пробелы между байтами необязательны.")
+        self.data.setToolTip("Enter 0–8 bytes in hexadecimal, with or without spaces.")
         self.data.setMinimumWidth(240)
-        self.send = button("Отправить", "send")
-        self.send.setToolTip("Один кадр")
+        self.send = button("Send", "send")
+        self.send.setToolTip("Send one frame")
         self.period = QSpinBox()
         self.period.setRange(1, 60_000)
         self.period.setKeyboardTracking(False)
         self.period.setValue(100)
         self.period.setMinimumWidth(102)
-        self.period.setToolTip("Интервал повтора в миллисекундах")
-        self.start = button("Старт", "start")
+        self.period.setToolTip("Time between transmissions in milliseconds")
+        self.start = button("Start", "start")
         self.start.setMinimumWidth(92)
         self.start.setCheckable(True)
-        self.start.setToolTip("Запуск или остановка периодической отправки")
+        self.start.setToolTip("Start or stop periodic transmission")
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.VLine)
         grid.addWidget(divider, 1, 4, 2, 1)
         grid.addWidget(label("ID (HEX)", "field"), 1, 0, 1, 2)
         grid.addWidget(label("DATA (HEX)", "field"), 1, 2)
-        grid.addWidget(label("Период, мс", "field"), 1, 5)
+        grid.addWidget(label("Period (ms)", "field"), 1, 5)
         for col, widget in enumerate(
             (self.identifier, self.format, self.data, self.send, None, self.period, self.start)
         ):
@@ -121,7 +123,7 @@ class Transmitter(QFrame):
             return
         self.online, self.repeating, self.pending = online, repeating, pending
         self.start.setChecked(repeating)
-        self.start.setText("Стоп" if repeating else "Старт")
+        self.start.setText("Stop" if repeating else "Start")
         for editor in (self.identifier, self.data, self.period):
             editor.setEnabled(not repeating)
         self.validate()
@@ -160,18 +162,20 @@ class ChannelPanel(QWidget):
         controls.addWidget(self.lamp)
         self.bitrate = QComboBox()
         for speed in BITRATES:
-            self.bitrate.addItem(f"{speed / 1000:g} кбит/с", speed)
+            self.bitrate.addItem(f"{speed / 1000:g} kbit/s", speed)
         self.bitrate.setCurrentIndex(self.bitrate.findData([1_000_000, 250_000][channel]))
         self.bitrate.setMinimumWidth(148)
         controls.addWidget(self.bitrate)
-        self.connection = button("Подключить", "connection")
+        self.connection = button("Connect", "connection")
         self.connection.setMinimumWidth(148)
         self.connection.setCheckable(True)
         self.connection.clicked.connect(self.toggle_connection)
         controls.addWidget(self.connection)
         controls.addStretch()
         self.counter = label("RX  0     TX  0", "counter")
-        self.counter.setToolTip("TX — кадры, переданные адаптеру. Подтверждение ACK недоступно.")
+        self.counter.setToolTip(
+            "TX counts frames sent to the adapter. CAN ACK status is unavailable."
+        )
         controls.addWidget(self.counter)
         layout.addWidget(bar)
         receive = panel()
@@ -179,7 +183,7 @@ class ChannelPanel(QWidget):
         rx_box.setContentsMargins(9, 5, 9, 8)
         rx_box.setSpacing(4)
         heading = QHBoxLayout()
-        heading.addWidget(label("Приём", "section"))
+        heading.addWidget(label("Receive", "section"))
         self.message = label("", "warning")
         self.message.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         heading.addWidget(self.message, 1)
@@ -192,8 +196,8 @@ class ChannelPanel(QWidget):
         self.tabs = QTabWidget()
         self.log = LogView()
         self.analyzer = Analyzer(self.model)
-        self.tabs.addTab(self.log, "Лог")
-        self.tabs.addTab(self.analyzer, "Анализатор")
+        self.tabs.addTab(self.log, "Log")
+        self.tabs.addTab(self.analyzer, "Analyzer")
         self.tabs.setMinimumHeight(235)
         layout.addWidget(self.tabs, 5)
         self.transmitter = Transmitter(channel, worker)
@@ -213,10 +217,10 @@ class ChannelPanel(QWidget):
             online = self.state == State.ON
             self.connection.setText(
                 {
-                    State.ON: "Отключить",
-                    State.OFF: "Подключить",
-                    State.OPENING: "Подключение…",
-                    State.CLOSING: "Отключение…",
+                    State.ON: "Disconnect",
+                    State.OFF: "Connect",
+                    State.OPENING: "Connecting…",
+                    State.CLOSING: "Disconnecting…",
                 }[self.state]
             )
             self.connection.setChecked(online)
@@ -226,7 +230,7 @@ class ChannelPanel(QWidget):
             self.lamp.setStyleSheet(f"color: {color}")
         warning = self.error
         if update.lost:
-            warning += f"  Пропущено в программе: {update.lost}"
+            warning += f"  Events dropped by the application: {update.lost}"
         if self.message.text() != warning:
             self.message.setText(warning)
             self.message.setToolTip(warning)
@@ -259,7 +263,7 @@ class MainWindow(QMainWindow):
     def __init__(self, worker: Worker, demo=False, refresh_hz: int = DEFAULT_REFRESH_HZ):
         super().__init__()
         self.worker = worker
-        self.setWindowTitle("CANalyst-II — CAN Monitor" + ("   [ДЕМО • без USB]" if demo else ""))
+        self.setWindowTitle("CANalyst-II — CAN Monitor" + ("   [DEMO • no USB]" if demo else ""))
         content = QWidget()
         content.setObjectName("workspace")
         content.setMinimumSize(1690, 730)

@@ -80,6 +80,20 @@ class WindowTests(unittest.TestCase):
         self.assertTrue(self.left.analyzer.isVisible())
         self.assertTrue(self.right.log.isVisible())
 
+    def test_english_controls_and_validation(self):
+        self.assertIn("[DEMO • no USB]", self.window.windowTitle())
+        for panel in self.window.panels:
+            self.assertEqual(panel.connection.text(), "Connect")
+            self.assertEqual([panel.tabs.tabText(i) for i in range(2)], ["Log", "Analyzer"])
+            self.assertEqual(panel.log.auto.text(), "Auto-scroll")
+            panel.log.pause_button.click()
+            self.assertEqual(panel.log.pause_button.text(), "Resume")
+            panel.log.pause_button.click()
+            self.assertEqual(panel.log.pause_button.text(), "Pause")
+            self.assertEqual(panel.transmitter.send.text(), "Send")
+            panel.transmitter.identifier.setText("XYZ")
+            self.assertIn("hexadecimal ID", panel.transmitter.warning.text())
+
     def test_three_rows_preserve_selection_after_sort(self):
         p = self.left
         p.tabs.setCurrentIndex(1)
@@ -139,6 +153,7 @@ class WindowTests(unittest.TestCase):
         a.connection.click()
         b.connection.click()
         self.wait(lambda: a.rx > 0 and b.rx > 0)
+        self.assertEqual(a.connection.text(), "Disconnect")
         self.assertEqual(a.model.rowCount(), 8)
         self.assertEqual(b.model.rowCount(), 8)
         a.log.pause_button.click()
@@ -164,7 +179,7 @@ class WindowTests(unittest.TestCase):
         tx.period.setValue(20)
         tx.start.click()
         self.wait(lambda: b.tx >= 3)
-        self.assertEqual(tx.start.text(), "Стоп")
+        self.assertEqual(tx.start.text(), "Stop")
         self.assertFalse(tx.identifier.isEnabled())
         a.connection.click()
         self.wait(lambda: a.state == State.OFF)
@@ -174,4 +189,4 @@ class WindowTests(unittest.TestCase):
         self.wait(lambda: b.state == State.OFF)
         self.assertFalse(tx.repeating)
         self.assertFalse(tx.start.isEnabled())
-        self.assertEqual(tx.start.text(), "Старт")
+        self.assertEqual(tx.start.text(), "Start")

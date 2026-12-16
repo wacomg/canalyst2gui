@@ -16,7 +16,7 @@ def format_id(key: Key) -> str:
 def parse_id(text: str) -> Key:
     digits = text.strip().lower().removeprefix("0x")
     if not re.fullmatch("[0-9a-f]{1,8}", digits) or int(digits, 16) > 0x1FFFFFFF:
-        raise ValueError("Введите ID от 0 до 1FFFFFFF в HEX")
+        raise ValueError("Enter a hexadecimal ID from 0 to 1FFFFFFF.")
     number = int(digits, 16)
     return number, number > 0x7FF or len(digits) == 8
 
@@ -38,9 +38,9 @@ def parse_frame(identifier: str, text: str) -> Frame:
     try:
         data = bytes.fromhex(text)
     except ValueError:
-        raise ValueError("DATA — пары HEX-цифр, например 01 A0 FF") from None
+        raise ValueError("Enter data in hexadecimal pairs, e.g. 01 A0 FF.") from None
     if len(data) > 8:
-        raise ValueError("В кадре Classic CAN не более 8 байтов")
+        raise ValueError("A Classic CAN frame holds up to 8 bytes.")
     return Frame(key, data)
 
 

@@ -53,7 +53,7 @@ class AnalyzerRow:
         self.identifier.setObjectName("identifier")
         self.identifier.setMinimumWidth(111)
         self.identifier.setModel(ids)
-        self.identifier.setToolTip("Выберите ID из принятых кадров. Прочерк отключает строку.")
+        self.identifier.setToolTip("Select a received ID. Choose the dash to disable this row.")
         grid.addWidget(self.identifier, row, 0)
         self.buttons = []
         for i in range(8):
@@ -67,9 +67,11 @@ class AnalyzerRow:
             grid.addWidget(button, row, i + 1)
         self.order = QComboBox()
         self.order.addItems(["LE", "BE"])
-        self.order.setToolTip("LE — младший байт первым. BE — старший байт первым.")
+        self.order.setToolTip(
+            "LE reads the least significant byte first. BE reads the most significant byte first."
+        )
         self.signed = QCheckBox()
-        self.signed.setToolTip("Интерпретировать как целое со знаком")
+        self.signed.setToolTip("Interpret the selected bytes as a signed integer")
         self.hex = Number()
         self.dec = Number(decimal=True)
         grid.addWidget(self.order, row, 9)
@@ -110,7 +112,7 @@ class Analyzer(QWidget):
         grid.setContentsMargins(9, 8, 9, 8)
         grid.setHorizontalSpacing(5)
         grid.setVerticalSpacing(6)
-        headers = ["ID (HEX)", *(f"D{i}" for i in range(8)), "Порядок", "Знак", "HEX", "DEC"]
+        headers = ["ID (HEX)", *(f"D{i}" for i in range(8)), "Order", "Signed", "HEX", "DEC"]
         for i, title in enumerate(headers):
             label = QLabel(title)
             label.setObjectName("column")

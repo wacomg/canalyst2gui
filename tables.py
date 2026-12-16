@@ -30,7 +30,7 @@ CENTER = Qt.AlignmentFlag.AlignCenter
 
 
 class ReceiveModel(QAbstractTableModel):
-    HEADERS = ("ID", "DLC", *(f"D{i}" for i in range(8)), "Кол-во", "Δt, мс")
+    HEADERS = ("ID", "DLC", *(f"D{i}" for i in range(8)), "Count", "Δt, ms")
 
     def __init__(self):
         super().__init__()
@@ -81,7 +81,7 @@ class ReceiveModel(QAbstractTableModel):
         if role == FONT and col == 0:
             return self.id_font
         if role == TOOLTIP:
-            return "Расширенный ID (EXT)" if frame.key[1] else "Стандартный ID (STD)"
+            return "Extended ID (EXT)" if frame.key[1] else "Standard ID (STD)"
 
     def clear(self):
         self.beginResetModel()
@@ -237,12 +237,12 @@ class LogView(QWidget):
         layout.setSpacing(5)
         buttons = QHBoxLayout()
         layout.addLayout(buttons)
-        self.auto = QCheckBox("Автопрокрутка")
-        self.auto.setToolTip("Следовать за последним кадром")
+        self.auto = QCheckBox("Auto-scroll")
+        self.auto.setToolTip("Scroll to the latest frame")
         self.auto.setChecked(True)
-        self.pause_button = QPushButton("Пауза")
+        self.pause_button = QPushButton("Pause")
         self.pause_button.setCheckable(True)
-        clear = QPushButton("Очистить")
+        clear = QPushButton("Clear")
         buttons.addStretch()
         for widget in (self.auto, self.pause_button, clear):
             buttons.addWidget(widget)
@@ -258,7 +258,7 @@ class LogView(QWidget):
 
     def set_paused(self, paused):
         self.model.pause(paused)
-        self.pause_button.setText("Продолжить" if paused else "Пауза")
+        self.pause_button.setText("Resume" if paused else "Pause")
         self.follow()
 
     def follow(self):

@@ -33,7 +33,7 @@ class UsbDevice(canalystii.CanalystDevice):
     def read(self, channel):
         for msg in self.receive(channel):
             if not 0 <= msg.data_len <= 8:
-                raise ValueError(f"Некорректный DLC от адаптера ({msg.data_len})")
+                raise ValueError(f"The adapter returned an invalid DLC ({msg.data_len}).")
             yield Frame(
                 (msg.can_id, msg.extended),
                 b"" if msg.remote else bytes(msg.data[: msg.data_len]),
@@ -53,16 +53,16 @@ class UsbDevice(canalystii.CanalystDevice):
 
 def error_text(exc):
     if isinstance(exc, usb.core.NoBackendError):
-        return "Не удалось открыть libusb. Проверьте libusb-1.0-0 и доступ к USB."
+        return "Cannot open libusb. Check libusb-1.0-0 and USB permissions."
     if isinstance(exc, usb.core.USBError):
         if exc.errno in (1, 13):
-            return "Нет прав на USB. Проверьте правило udev в README."
+            return "USB access denied. Check the udev rule in README.en.md."
         if exc.errno == 16:
-            return "Адаптер занят другим приложением или драйвером."
+            return "Another application or driver is using the adapter."
         if exc.errno == 19:
-            return "Адаптер отключён от USB."
+            return "The USB adapter was disconnected."
     if "No Canalyst-II" in str(exc):
-        return "CANalyst-II (04d8:0053) не найден."
+        return "CANalyst-II (04d8:0053) not found."
     return f"{type(exc).__name__} — {exc}"
 
 
@@ -140,7 +140,7 @@ class Worker(threading.Thread):
                 port.once = frame
             else:
                 if not 1 <= period_ms <= 60000:
-                    raise ValueError("Недопустимый период")
+                    raise ValueError("The transmit period must be between 1 and 60000 ms.")
                 port.repeat = frame
                 port.period = period_ms / 1000
                 port.deadline = time.monotonic()
