@@ -23,6 +23,8 @@ from can_core import parse_frame, parse_id
 from tables import LogView, ReceiveModel, make_table
 from transport import BITRATES, State, Worker
 
+DEFAULT_REFRESH_HZ = 25
+
 
 def label(text, name):
     widget = QLabel(text)
@@ -254,7 +256,7 @@ class ChannelPanel(QWidget):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, worker: Worker, demo=False):
+    def __init__(self, worker: Worker, demo=False, refresh_hz: int = DEFAULT_REFRESH_HZ):
         super().__init__()
         self.worker = worker
         self.setWindowTitle("CANalyst-II — CAN Monitor" + ("   [ДЕМО • без USB]" if demo else ""))
@@ -276,7 +278,7 @@ class MainWindow(QMainWindow):
         self.resize(min(1800, available.width()), min(800, available.height()))
         self.move(available.center() - self.rect().center())
         self.timer = QTimer(self)
-        self.timer.setInterval(40)
+        self.timer.setInterval(round(1000 / refresh_hz))
         for widget in self.panels:
             self.timer.timeout.connect(widget.tick)
         self.timer.start()

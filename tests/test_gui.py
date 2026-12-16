@@ -1,3 +1,4 @@
+import io
 import os
 import time
 import unittest
@@ -9,7 +10,7 @@ from PySide6.QtCore import QRect, Qt
 
 from can_core import LOG_LIMIT, Event, parse_frame
 from demo import DemoDevice
-from main import make_app
+from main import make_app, parse_args
 from tables import LogModel
 from transport import State, Worker
 from window import MainWindow
@@ -46,6 +47,26 @@ class WindowTests(unittest.TestCase):
             time.sleep(0.005)
             if time.monotonic() > limit:
                 self.fail("GUI timeout")
+
+    def test_refresh_rate(self):
+        self.assertEqual(parse_args([]).refresh_hz, 25)
+        self.assertEqual(self.window.timer.interval(), 40)
+        for hz, ms in [(1, 1000), (50, 20), (60, 17), (1000, 1)]:
+            with self.subTest(hz=hz):
+                args = parse_args(["--demo", "--refresh-hz", str(hz)])
+                self.assertTrue(args.demo)
+                window = MainWindow(Worker(DemoDevice), args.demo, refresh_hz=args.refresh_hz)
+                self.assertEqual(window.timer.interval(), ms)
+                window.close()
+                window.deleteLater()
+
+    def test_invalid_refresh_rate(self):
+        for value in ("0", "-10", "1001", "1.5", "abc"):
+            with self.subTest(value=value), patch("sys.stderr", new_callable=io.StringIO) as errors:
+                with self.assertRaises(SystemExit) as exc:
+                    parse_args(["--refresh-hz", value])
+                self.assertEqual(exc.exception.code, 2)
+                self.assertIn("--refresh-hz", errors.getvalue())
 
     def test_layout(self):
         self.assertEqual(self.window.size().toTuple(), (1800, 800))
