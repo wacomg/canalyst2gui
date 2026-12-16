@@ -2,11 +2,13 @@ import io
 import os
 import time
 import unittest
+from datetime import datetime
 from unittest.mock import patch
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 from PySide6.QtCore import QRect, Qt
+from PySide6.QtTest import QTest
 
 from can_core import LOG_LIMIT, Event, parse_frame
 from demo import DemoDevice
@@ -47,6 +49,15 @@ class WindowTests(unittest.TestCase):
             time.sleep(0.005)
             if time.monotonic() > limit:
                 self.fail("GUI timeout")
+
+    def click_row(self, table, row, modifier=Qt.KeyboardModifier.NoModifier):
+        self.app.processEvents()
+        point = table.visualRect(table.model().index(row, 2)).center()
+        QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, modifier, point)
+
+    def copy_rows(self, table):
+        QTest.keyClick(table, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        return self.app.clipboard().text()
 
     def test_refresh_rate(self):
         self.assertEqual(parse_args([]).refresh_hz, 25)
@@ -131,6 +142,78 @@ class WindowTests(unittest.TestCase):
         self.assertIsNotNone(model.data(model.index(0, 3), role))
         with patch("tables.time.monotonic", return_value=time.monotonic() + 1):
             self.assertIsNone(model.data(model.index(0, 3), role))
+
+    def test_receive_copy_tracks_selected_ids_across_insertions(self):
+        panel = self.left
+        panel.model.feed([rx("007", ""), rx("020", "FF"), rx("040", "04")])
+        self.click_row(panel.table, 1)
+        self.click_row(panel.table, 0, Qt.KeyboardModifier.ShiftModifier)
+        last = panel.model.samples[(0x20, False)].event
+        update = Event(parse_frame("020", "00 0A"), last.wall, last.arrival + 0.125)
+        panel.model.feed([rx("00000007", "07"), rx("001", "01"), update, rx("021", "01")])
+        copied = self.copy_rows(panel.table)
+        self.assertEqual(
+            [line.split("\t") for line in copied.split("\n")],
+            [
+                ["007", "0", *([""] * 8), "1", "—"],
+                ["020", "2", "00", "0A", *([""] * 6), "2", "125"],
+            ],
+        )
+        panel.table.clearSelection()
+        self.app.clipboard().setText("unchanged")
+        self.assertEqual(self.copy_rows(panel.table), "unchanged")
+
+    def test_copy_independent_tables_in_display_order(self):
+        wall = datetime(2026, 1, 1, 12, 34, 56, 789000).timestamp()
+        tx = Event(parse_frame("00000001", "00 0B"), wall, 0, tx=True)
+        for panel, identifier in [(self.left, "001"), (self.right, "002")]:
+            event = Event(parse_frame(identifier, "0F"), wall, 0)
+            panel.model.feed([event])
+            self.click_row(panel.table, 0)
+            panel.log.model.append([event, rx("333", "AA"), tx])
+            self.click_row(panel.log.table, 2)
+            self.click_row(panel.log.table, 0, Qt.KeyboardModifier.ControlModifier)
+            self.assertEqual(
+                self.copy_rows(panel.log.table),
+                f"12:34:56.789\tRX\t{identifier}\t[1]\t0F\n12:34:56.789\tTX\t00000001\t[2]\t00 0B",
+            )
+        for panel, identifier in [(self.left, "001"), (self.right, "002")]:
+            panel.table.setFocus()
+            self.assertEqual(self.copy_rows(panel.table).split("\t")[0], identifier)
+            self.assertEqual(len(panel.log.table.selectionModel().selectedRows()), 2)
+
+    def test_log_selection_survives_pause_and_expires_with_frames(self):
+        log = self.right.log
+        repeated = rx("001", "00")
+        log.model.append([repeated, rx("002", "02"), repeated])
+        self.click_row(log.table, 0)
+        self.click_row(log.table, 2, Qt.KeyboardModifier.ControlModifier)
+        log.pause_button.click()
+        log.model.append([repeated] * (LOG_LIMIT - 2))
+        log.table.setFocus()
+        self.assertEqual(len(self.copy_rows(log.table).splitlines()), 2)
+        log.pause_button.click()
+        self.assertEqual([i.row() for i in log.table.selectionModel().selectedRows()], [1])
+        log.model.append([repeated])
+        self.assertEqual([i.row() for i in log.table.selectionModel().selectedRows()], [0])
+        log.model.append([repeated])
+        self.assertFalse(log.table.selectionModel().hasSelection())
+
+    def test_copy_full_log_and_clear_while_paused(self):
+        log = self.left.log
+        log.model.append([rx("001", "00")] * (LOG_LIMIT - 1) + [rx("002", "0A")])
+        log.table.setFocus()
+        QTest.keyClick(log.table, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+        lines = self.copy_rows(log.table).splitlines()
+        self.assertEqual(len(lines), LOG_LIMIT)
+        self.assertTrue(lines[0].endswith("\tRX\t001\t[1]\t00"))
+        self.assertTrue(lines[-1].endswith("\tRX\t002\t[1]\t0A"))
+        log.pause_button.click()
+        log.model.append([rx("003", "FF")])
+        log.model.clear()
+        log.pause_button.click()
+        self.assertFalse(log.table.selectionModel().hasSelection())
+        self.assertEqual(log.model.rowCount(), 0)
 
     def test_log_pause_and_history_limit(self):
         model = LogModel()

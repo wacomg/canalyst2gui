@@ -68,6 +68,7 @@ QTabBar::tab:selected {
 }
 QTableView {
     background: white; alternate-background-color: #f6f9fc;
+    selection-background-color: #b0d9fa; selection-color: #162237;
     gridline-color: #d5dfeb; border: 1px solid #bdcfe1;
     font-family: "DejaVu Sans Mono", monospace; font-size: 15px;
 }

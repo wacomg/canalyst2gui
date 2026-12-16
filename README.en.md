@@ -68,6 +68,12 @@ On a 1920 × 1080 desktop at 100% scaling, the window opens centered at 1800 × 
 - **Log** keeps the latest 10,000 RX and TX events per channel. Click **Pause** to freeze the view and **Resume** to return to live updates. Reception and logging continue while paused or while the other tab is open. **Clear** affects only the log. Turn off **Auto-scroll** to browse earlier entries.
 - **Analyzer** has three independent rows. In each row, select an ID and click any combination of bytes D0–D7. Click a byte again to deselect it. Choose the dash in the ID list to disable a row. You can use the same ID in several rows or choose different IDs. If a selected byte is missing from the latest frame, the result temporarily shows a dash.
 
+### Copy rows
+
+In either channel's **Receive** or **Log** table, click a row to select it. Hold `Shift` to select a range or `Ctrl` to add or remove individual rows. Press `Ctrl+C` to copy the selected rows from the active table in display order. The clipboard contains one line per row with tab-separated fields and no headers. Empty fields and leading zeros in hexadecimal values are preserved.
+
+In **Receive**, the same IDs stay selected as new frames arrive. Copying uses the values displayed when you press `Ctrl+C`. In **Log**, click **Pause** to copy from a frozen view. After **Resume**, selected events that are still in the log remain selected.
+
 ### Decode selected bytes
 
 The analyzer reads selected bytes in ascending index order, from D0 to D7, regardless of click order. You can select nonadjacent bytes. With **LE** (little-endian), the lowest selected index holds the least significant byte. With **BE** (big-endian), it holds the most significant byte. Check **Signed** to interpret **DEC** as a two’s complement integer of the selected width. **HEX** always shows the original bit pattern.
