@@ -24,8 +24,8 @@ Use Python 3.10 or later. Open a terminal as your regular user. If you already h
 sudo apt update
 sudo apt install git usbutils python3-venv libusb-1.0-0 libgl1 libegl1 libxcb-cursor0 \
     libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0
-git clone https://github.com/wacomg/canalist2gui.git
-cd canalist2gui
+git clone https://github.com/wacomg/canalyst2gui.git
+cd canalyst2gui
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
