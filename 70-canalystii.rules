@@ -1,0 +1,2 @@
+# Give the local desktop user access to the Chuangxin CANalyst-II.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="04d8", ATTR{idProduct}=="0053", ATTR{product}=="Chuangxin Tech USBCAN/CANalyst-II", TAG+="uaccess"
